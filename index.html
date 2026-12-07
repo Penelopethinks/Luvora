@@ -1,767 +1,195 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#171329">
-<title>LUVORA — Your Secret Language</title>
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
+<meta name="theme-color" content="#190E1B">
+<title>LUVORA — Secret Language</title>
 <style>
-:root {
-  --midnight: #171329;
-  --plum: #34244E;
-  --lavender: #8063B5;
-  --silver-lavender: #C6B6E9;
-  --soft-silver: #A9A0C2;
-  --pearl: #F8F5FF;
-  --dusty-rose: #C68EAD;
-  --icy-blue: #A9C5E8;
-  --pale-lilac: #E7DDF7;
-  --deep-violet: #574078;
-  --muted-silver: #D5D0DF;
-
-  --border: rgba(198,182,233,.20);
-  --glow: rgba(128,99,181,.22);
+:root{
+  --bg:#190E1B;--panel:#261526;--panel2:#321B2D;--plum:#3B1D35;
+  --berry:#A83F68;--rose:#E66F99;--blush:#F4B6D0;--soft:#F7DCE7;
+  --cherry:#D94B55;--pearl:#FFF0F5;--muted:#C5A7B7;
+  --border:rgba(244,182,208,.16);--shadow:0 18px 50px rgba(0,0,0,.25)
 }
-
-* {
-  box-sizing: border-box;
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;color:var(--pearl);
+  background:radial-gradient(ellipse at 10% 0%,rgba(168,63,104,.20),transparent 35%),
+  radial-gradient(ellipse at 95% 80%,rgba(217,75,85,.10),transparent 30%),var(--bg);
+  font-family:Inter,"Segoe UI",Arial,sans-serif
 }
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  color: var(--pearl);
-  font-family: 'Inter', sans-serif;
-
-  background:
-    radial-gradient(ellipse at 50% -15%,
-      rgba(128,99,181,.28), transparent 43%),
-    radial-gradient(circle at 5% 65%,
-      rgba(87,64,120,.18), transparent 30%),
-    radial-gradient(circle at 96% 28%,
-      rgba(169,197,232,.10), transparent 28%),
-    var(--midnight);
-}
-
-/* HEADER */
-
-header {
-  min-height: 78px;
-  padding: 0 7%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-
-  background: rgba(23,19,41,.88);
-  backdrop-filter: blur(18px);
-  border-bottom: 1px solid var(--border);
-  box-shadow: 0 8px 30px rgba(0,0,0,.12);
-}
-
-.logo {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 29px;
-  font-weight: 700;
-  letter-spacing: 7px;
-  color: var(--pearl);
-  text-shadow: 0 0 24px rgba(198,182,233,.25);
-}
-
-.header-label {
-  color: var(--soft-silver);
-  font-size: 10px;
-  letter-spacing: 3px;
-  font-weight: 600;
-}
-
-/* MAIN LAYOUT */
-
-main {
-  width: min(1050px, 91%);
-  margin: auto;
-}
-
-.hero {
-  text-align: center;
-  padding: 76px 15px 38px;
-}
-
-.eyebrow {
-  color: var(--silver-lavender);
-  font-size: 10px;
-  letter-spacing: 5px;
-  font-weight: 700;
-}
-
-h1 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(48px, 8vw, 82px);
-  font-weight: 600;
-  letter-spacing: -1.5px;
-  line-height: 1.02;
-  margin: 20px 0 17px;
-
-  background: linear-gradient(
-    105deg,
-    #F8F5FF 15%,
-    #C6B6E9 58%,
-    #A9C5E8 100%
-  );
-
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.hero p {
-  color: var(--soft-silver);
-  line-height: 1.9;
-  max-width: 540px;
-  margin: auto;
-  font-size: 14px;
-}
-
-/* NAVIGATION */
-
-.tabs {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 28px 0 25px;
-}
-
-.tab {
-  background: rgba(52,36,78,.52);
-  color: var(--soft-silver);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 21px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .3px;
-  cursor: pointer;
-  transition: .2s ease;
-}
-
-.tab:hover,
-.tab.active {
-  background: linear-gradient(
-    115deg,
-    rgba(128,99,181,.42),
-    rgba(87,64,120,.72)
-  );
-
-  color: var(--pearl);
-  border-color: rgba(198,182,233,.58);
-  box-shadow: 0 0 22px var(--glow);
-  transform: translateY(-2px);
-}
-
-.section {
-  display: none;
-}
-
-.section.active {
-  display: block;
-}
-
-/* PANELS */
-
-.panel {
-  background: linear-gradient(
-    145deg,
-    rgba(52,36,78,.92),
-    rgba(31,24,51,.96)
-  );
-
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  padding: 34px;
-
-  box-shadow:
-    0 24px 70px rgba(0,0,0,.24),
-    0 0 38px rgba(128,99,181,.08);
-
-  margin-bottom: 25px;
-}
-
-h2 {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 29px;
-  font-weight: 600;
-  margin: 0 0 9px;
-  color: var(--pearl);
-}
-
-.description {
-  color: var(--soft-silver);
-  font-size: 13px;
-  line-height: 1.8;
-  margin-bottom: 25px;
-}
-
-/* INPUTS */
-
-label {
-  display: block;
-  color: var(--silver-lavender);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 2.5px;
-  margin: 22px 0 10px;
-}
-
-input,
-textarea {
-  width: 100%;
-  background: rgba(23,19,41,.78);
-  border: 1px solid rgba(198,182,233,.23);
-  border-radius: 13px;
-  padding: 16px;
-  color: var(--pearl);
-  font-family: inherit;
-  font-size: 15px;
-  outline: none;
-  transition: .2s;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #8F86A7;
-}
-
-input:focus,
-textarea:focus {
-  border-color: var(--silver-lavender);
-  background: rgba(23,19,41,.96);
-  box-shadow: 0 0 0 3px rgba(128,99,181,.19);
-}
-
-textarea {
-  min-height: 125px;
-  resize: vertical;
-  line-height: 1.7;
-}
-
-/* TRANSLATION RESULTS */
-
-.result {
-  margin-top: 23px;
-  border: 1px solid rgba(198,182,233,.30);
-  border-radius: 18px;
-  padding: 29px 20px;
-
-  background:
-    radial-gradient(circle at 50% 0%,
-      rgba(128,99,181,.24), transparent 65%),
-    linear-gradient(
-      135deg,
-      rgba(23,19,41,.94),
-      rgba(52,36,78,.84)
-    );
-
-  text-align: center;
-  min-height: 155px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.045);
-}
-
-.result-label {
-  font-size: 10px;
-  letter-spacing: 3px;
-  color: var(--silver-lavender);
-  font-weight: 700;
-  margin-bottom: 18px;
-}
-
-.result-text {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(32px, 6vw, 51px);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-  color: var(--pearl);
-  letter-spacing: 3px;
-  text-shadow: 0 0 22px rgba(198,182,233,.18);
-}
-
-.result-text.empty {
-  font-family: 'Inter', sans-serif;
-  font-size: 14px;
-  color: #958BAA;
-  letter-spacing: 0;
-  text-shadow: none;
-}
-
-/* BUTTONS */
-
-.buttons {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.btn {
-  border: 1px solid rgba(198,182,233,.34);
-  background: rgba(87,64,120,.34);
-  color: var(--silver-lavender);
-  border-radius: 11px;
-  padding: 12px 19px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: .2s;
-}
-
-.btn.primary {
-  background: linear-gradient(
-    115deg,
-    #8063B5,
-    #574078
-  );
-
-  border: 1px solid rgba(198,182,233,.38);
-  color: white;
-
-  box-shadow:
-    0 7px 22px rgba(87,64,120,.30),
-    inset 0 1px 0 rgba(255,255,255,.16);
-}
-
-.btn:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.12);
-  box-shadow: 0 8px 22px rgba(128,99,181,.20);
-}
-
-.btn:focus-visible,
-.tab:focus-visible {
-  outline: 2px solid var(--icy-blue);
-  outline-offset: 3px;
-}
-
-/* ALPHABET */
-
-.alphabet {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
-
-.letter {
-  border: 1px solid rgba(198,182,233,.19);
-
-  background: linear-gradient(
-    145deg,
-    rgba(23,19,41,.72),
-    rgba(52,36,78,.54)
-  );
-
-  border-radius: 15px;
-  padding: 19px 10px;
-  text-align: center;
-  transition: .2s;
-}
-
-.letter:hover {
-  border-color: rgba(198,182,233,.55);
-
-  background: linear-gradient(
-    145deg,
-    rgba(52,36,78,.9),
-    rgba(87,64,120,.52)
-  );
-
-  transform: translateY(-3px);
-
-  box-shadow:
-    0 10px 25px rgba(0,0,0,.18),
-    0 0 20px rgba(128,99,181,.12);
-}
-
-.symbol {
-  font-family: Georgia, serif;
-  font-size: 36px;
-  color: var(--silver-lavender);
-  margin-bottom: 9px;
-  text-shadow: 0 0 18px rgba(198,182,233,.22);
-}
-
-.letter-name {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--pearl);
-}
-
-.pronunciation {
-  color: var(--soft-silver);
-  font-size: 11px;
-  margin-top: 7px;
-}
-
-/* FOOTER */
-
-footer {
-  text-align: center;
-  padding: 42px 10px;
-  color: #827A99;
-  font-size: 9px;
-  letter-spacing: 3px;
-}
-
-/* RESPONSIVE DESIGN */
-
-@media(max-width:650px) {
-  header {
-    padding: 0 5%;
-    min-height: 70px;
-  }
-
-  .header-label {
-    display: none;
-  }
-
-  .alphabet {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .panel {
-    padding: 22px;
-  }
-
-  .hero {
-    padding-top: 52px;
-  }
-}
-
-@media(max-width:390px) {
-  .alphabet {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .tab {
-    padding: 11px 12px;
-  }
-
-  .logo {
-    font-size: 25px;
-    letter-spacing: 5px;
-  }
-}
-
-@media(prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
-  }
-}
+button,textarea{font:inherit}button{cursor:pointer}
+.app{width:min(1100px,100%);margin:auto;padding:28px 22px 55px}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 0 24px;border-bottom:1px solid var(--border)}
+.logo{font-size:27px;font-weight:850;letter-spacing:5px;color:var(--pearl)}
+.logo span{color:var(--rose)}
+.header-tag{color:var(--blush);border:1px solid var(--border);background:rgba(59,29,53,.65);padding:8px 13px;border-radius:30px;font-size:11px;letter-spacing:1.5px}
+.hero{padding:44px 0 30px}
+.eyebrow{color:var(--rose);text-transform:uppercase;letter-spacing:3px;font-size:11px;font-weight:750}
+h1{font-size:clamp(34px,6vw,58px);letter-spacing:-2px;margin:13px 0 10px;line-height:1.05}
+h1 span{color:var(--blush)}
+.hero p{color:var(--muted);line-height:1.7;max-width:510px;margin:0}
+.nav{display:flex;gap:9px;margin:20px 0 24px;flex-wrap:wrap}
+.nav button{color:var(--muted);background:var(--panel);border:1px solid var(--border);padding:12px 18px;border-radius:12px;transition:.2s}
+.nav button.active{background:var(--berry);color:white;border-color:var(--berry);box-shadow:0 7px 22px rgba(168,63,104,.2)}
+.view{display:none}.view.active{display:block}
+.card{background:linear-gradient(145deg,rgba(50,27,45,.98),rgba(38,21,38,.98));border:1px solid var(--border);border-radius:20px;padding:25px;box-shadow:var(--shadow)}
+.card-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.card h2{font-size:20px;margin:0;letter-spacing:-.4px}
+.small-label{color:var(--rose);font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.mode-switch{display:flex;gap:7px;background:var(--bg);padding:5px;border-radius:12px;width:fit-content;margin-bottom:20px}
+.mode-switch button{border:0;border-radius:8px;padding:9px 15px;background:transparent;color:var(--muted);font-size:13px}
+.mode-switch button.active{background:var(--berry);color:white}
+label{display:block;color:var(--blush);font-size:12px;font-weight:700;margin-bottom:9px}
+textarea{width:100%;min-height:145px;resize:vertical;padding:17px;border-radius:13px;color:var(--pearl);background:rgba(25,14,27,.8);border:1px solid var(--border);outline:none;line-height:1.65;font-size:15px;transition:.2s}
+textarea:focus{border-color:var(--rose);box-shadow:0 0 0 3px rgba(230,111,153,.10)}
+textarea::placeholder{color:#8F7182}
+.output-box{margin-top:21px;background:rgba(25,14,27,.7);border:1px solid var(--border);border-radius:13px;padding:17px;min-height:145px}
+.output-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.output-text{color:var(--soft);font-size:19px;line-height:1.8;overflow-wrap:anywhere;white-space:pre-wrap;min-height:65px}
+.output-text.symbols{font-size:25px;letter-spacing:2px}
+.output-placeholder{color:#8F7182;font-size:14px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.btn{border:0;border-radius:10px;padding:12px 18px;font-size:13px;font-weight:750;transition:.2s}
+.btn-primary{background:var(--berry);color:white}
+.btn-primary:hover{background:var(--rose);transform:translateY(-1px)}
+.btn-secondary{background:var(--plum);color:var(--blush);border:1px solid var(--border)}
+.btn-secondary:hover{background:#51253F}
+.note{color:var(--muted);font-size:12px;line-height:1.6;margin-top:18px}
+.alphabet-intro{color:var(--muted);font-size:14px;line-height:1.7;margin:12px 0 22px}
+.alphabet-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+.letter{background:rgba(25,14,27,.75);border:1px solid var(--border);border-radius:13px;padding:15px 10px;text-align:center;transition:.2s}
+.letter:hover{border-color:var(--rose);transform:translateY(-2px);background:rgba(168,63,104,.12)}
+.letter .english{color:var(--muted);font-size:11px;font-weight:800}
+.letter .symbol{font-size:29px;color:var(--blush);margin:7px 0}
+.letter .sound{color:var(--rose);font-size:11px}
+footer{text-align:center;padding:38px 0 0;color:#997E8D;font-size:11px;letter-spacing:1px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);background:var(--berry);color:white;padding:12px 19px;border-radius:30px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:5}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(min-width:700px){.alphabet-grid{grid-template-columns:repeat(7,1fr)}}
+@media(max-width:430px){.app{padding:19px 14px 40px}.card{padding:17px}.header-tag{font-size:9px}.alphabet-grid{grid-template-columns:repeat(3,1fr)}.nav button{flex:1;padding:12px 9px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important}}
 </style>
 </head>
-
 <body>
-
-<header>
-  <div class="logo">LUVORA</div>
-  <div class="header-label">YOUR LITTLE SECRET LANGUAGE ✦</div>
-</header>
-
+<div class="app">
+<header><div class="logo">LUVO<span>RA</span></div><div class="header-tag">MADE FOR THREE</div></header>
+<section class="hero">
+  <div class="eyebrow">Your secret language</div>
+  <h1>A little world<br>of <span>secrets.</span></h1>
+  <p>A private little language for your favorite people. Write a message, turn it into Luvora, and decode it again.</p>
+</section>
+<nav class="nav">
+  <button class="active" data-view="translator">Encoder &amp; Decoder</button>
+  <button data-view="alphabet">The Alphabet</button>
+</nav>
 <main>
-
-  <section class="hero">
-    <div class="eyebrow">✦ MADE FOR THREE ✦</div>
-
-    <h1>Welcome to Luvora.</h1>
-
-    <p>
-      Your own secret language. Translate your name,
-      send secret messages, and discover a whole new alphabet.
-      A little world that belongs to the three of you.
-    </p>
-  </section>
-
-  <nav class="tabs">
-    <button class="tab active" data-page="names">
-      Name Translator
-    </button>
-
-    <button class="tab" data-page="messages">
-      Secret Messages
-    </button>
-
-    <button class="tab" data-page="alphabet">
-      The Alphabet
-    </button>
-  </nav>
-
-  <!-- NAME TRANSLATOR -->
-
-  <section class="section active" id="names">
-    <div class="panel">
-
-      <h2>Discover your Luvora name.</h2>
-
-      <div class="description">
-        Type your name and see what it looks like
-        in your secret language.
-      </div>
-
-      <label for="nameInput">YOUR NAME</label>
-
-      <input
-        id="nameInput"
-        placeholder="Enter your name..."
-        maxlength="40"
-        autocomplete="off"
-      >
-
-      <div class="result">
-        <div class="result-label">
-          YOUR NAME IN LUVORA
-        </div>
-
-        <div class="result-text empty" id="nameResult">
-          Your secret name will appear here...
-        </div>
-      </div>
-
-      <div class="buttons">
-        <button class="btn primary"
-          onclick="copyResult('nameResult')">
-          Copy My Name
-        </button>
-
-        <button class="btn" onclick="clearName()">
-          Clear
-        </button>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- SECRET MESSAGES -->
-
-  <section class="section" id="messages">
-    <div class="panel">
-
-      <h2>Send a secret message.</h2>
-
-      <div class="description">
-        Write a message in English and Luvora
-        will translate it automatically.
-      </div>
-
-      <label for="messageInput">YOUR MESSAGE</label>
-
-      <textarea
-        id="messageInput"
-        placeholder="Write your secret message..."
-      ></textarea>
-
-      <div class="result">
-        <div class="result-label">
-          YOUR LUVORA MESSAGE
-        </div>
-
-        <div class="result-text empty" id="messageResult">
-          Your translation will appear here...
-        </div>
-      </div>
-
-      <div class="buttons">
-        <button class="btn primary"
-          onclick="copyResult('messageResult')">
-          Copy Secret Message
-        </button>
-
-        <button class="btn" onclick="clearMessage()">
-          Clear
-        </button>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- ALPHABET -->
-
-  <section class="section" id="alphabet">
-    <div class="panel">
-
-      <h2>The Luvora alphabet.</h2>
-
-      <div class="description">
-        Learn all 26 symbols and their pronunciations.
-      </div>
-
-      <div class="alphabet" id="alphabetGrid"></div>
-
-    </div>
-  </section>
-
-</main>
-
-<footer>
-  LUVORA · THREE FRIENDS · ONE SECRET LANGUAGE
-</footer>
-
-<script>
-
-// THE OFFICIAL LUVORA ALPHABET
-
-const alphabet = [
-  ["A","△","Ahn"],
-  ["B","♭","Beh"],
-  ["C","Ↄ","Ceh"],
-  ["D","◈","Doh"],
-  ["E","∃","Ehn"],
-  ["F","ϟ","Fah"],
-  ["G","⊙","Goh"],
-  ["H","♜","Hah"],
-  ["I","│","Ee"],
-  ["J","ʆ","Jay"],
-  ["K","⋔","Keh"],
-  ["L","⌞","Lah"],
-  ["M","⋈","Meh"],
-  ["N","∩","Noh"],
-  ["O","○","Oh"],
-  ["P","¶","Peh"],
-  ["Q","⊗","Kwoh"],
-  ["R","Я","Rah"],
-  ["S","∿","Sah"],
-  ["T","⊤","Tah"],
-  ["U","∪","Ooh"],
-  ["V","∨","Veh"],
-  ["W","ω","Wah"],
-  ["X","⋇","Zeh"],
-  ["Y","¥","Yah"],
-  ["Z","Ƶ","Zoh"]
-];
-
-const conversion = {};
-
-alphabet.forEach(([letter, symbol]) => {
-  conversion[letter] = symbol;
-});
-
-// TRANSLATION FUNCTION
-
-function translate(text) {
-  return text.toUpperCase().split("").map(char => {
-    return conversion[char] || char;
-  }).join("");
-}
-
-// NAME TRANSLATOR
-
-const nameInput = document.getElementById("nameInput");
-const nameResult = document.getElementById("nameResult");
-
-nameInput.addEventListener("input", () => {
-  const value = nameInput.value.trim();
-
-  nameResult.textContent = value
-    ? translate(value)
-    : "Your secret name will appear here...";
-
-  nameResult.classList.toggle("empty", !value);
-});
-
-function clearName() {
-  nameInput.value = "";
-  nameInput.dispatchEvent(new Event("input"));
-}
-
-// SECRET MESSAGE TRANSLATOR
-
-const messageInput = document.getElementById("messageInput");
-const messageResult = document.getElementById("messageResult");
-
-messageInput.addEventListener("input", () => {
-  const value = messageInput.value;
-
-  messageResult.textContent = value
-    ? translate(value)
-    : "Your translation will appear here...";
-
-  messageResult.classList.toggle("empty", !value);
-});
-
-function clearMessage() {
-  messageInput.value = "";
-  messageInput.dispatchEvent(new Event("input"));
-}
-
-// COPY TRANSLATIONS
-
-async function copyResult(id) {
-  const element = document.getElementById(id);
-
-  if (element.classList.contains("empty")) return;
-
-  try {
-    await navigator.clipboard.writeText(element.textContent);
-    alert("Copied! Ready to share.");
-  } catch (error) {
-    const temp = document.createElement("textarea");
-    temp.value = element.textContent;
-    document.body.appendChild(temp);
-    temp.select();
-    document.execCommand("copy");
-    temp.remove();
-    alert("Copied! Ready to share.");
-  }
-}
-
-// BUILD ALPHABET
-
-const grid = document.getElementById("alphabetGrid");
-
-grid.innerHTML = alphabet.map(([letter, symbol, sound]) => `
-  <div class="letter">
-    <div class="symbol">${symbol}</div>
-    <div class="letter-name">${letter}</div>
-    <div class="pronunciation">
-      Pronunciation: ${sound}
-    </div>
+<section class="view active" id="translator">
+<div class="card">
+  <div class="card-heading"><h2>Message Studio</h2><span class="small-label">01 / CREATE</span></div>
+  <div class="mode-switch"><button class="active" id="encodeMode">Encoder</button><button id="decodeMode">Decoder</button></div>
+  <label id="inputLabel" for="messageInput">YOUR ENGLISH MESSAGE</label>
+  <textarea id="messageInput" placeholder="Write your message here..."></textarea>
+  <div class="output-box">
+    <div class="output-top"><span class="small-label" id="outputLabel">YOUR LUVORA MESSAGE</span><span class="small-label">LIVE</span></div>
+    <div class="output-text" id="outputText"><span class="output-placeholder">Your secret message will appear here...</span></div>
   </div>
-`).join("");
-
-// NAVIGATION
-
-document.querySelectorAll(".tab").forEach(button => {
-
-  button.addEventListener("click", () => {
-
-    document.querySelectorAll(".tab").forEach(tab =>
-      tab.classList.remove("active")
-    );
-
-    document.querySelectorAll(".section").forEach(section =>
-      section.classList.remove("active")
-    );
-
-    button.classList.add("active");
-
-    document.getElementById(button.dataset.page)
-      .classList.add("active");
-
-  });
-
+  <div class="actions"><button class="btn btn-primary" id="copyButton">Copy Message</button><button class="btn btn-secondary" id="clearButton">Clear</button></div>
+  <p class="note" id="helperNote">Type in English and watch your message transform into Luvora symbols.</p>
+</div>
+</section>
+<section class="view" id="alphabet">
+<div class="card">
+  <div class="card-heading"><h2>The Luvora Alphabet</h2><span class="small-label">02 / DISCOVER</span></div>
+  <p class="alphabet-intro">Every English letter has its own Luvora symbol and pronunciation. Use this guide to learn the language.</p>
+  <div class="alphabet-grid" id="alphabetGrid"></div>
+</div>
+</section>
+</main>
+<footer>LUVORA · A LITTLE LANGUAGE FOR YOUR LITTLE WORLD</footer>
+</div>
+<div class="toast" id="toast">Copied!</div>
+<script>
+const alphabet=[
+["A","⌬","Ahn"],["B","⟡","Beh"],["C","⧖","Ceh"],["D","⊹","Doh"],
+["E","⌖","Ehn"],["F","⟁","Fah"],["G","⧫","Goh"],["H","⌗","Hah"],
+["I","⊶","Ee"],["J","⧉","Jay"],["K","⌑","Keh"],["L","⧊","Lah"],
+["M","⊿","Meh"],["N","⟠","Noh"],["O","⧗","Oh"],["P","⌘","Peh"],
+["Q","⧈","Kwoh"],["R","⊺","Rah"],["S","⧋","Sah"],["T","⟢","Tah"],
+["U","⌯","Ooh"],["V","⧅","Veh"],["W","⊸","Wah"],["X","⟣","Zeh"],
+["Y","⧇","Yah"],["Z","⌰","Zoh"]
+];
+const encodeMap={},decodeMap={};
+alphabet.forEach(([letter,symbol])=>{encodeMap[letter]=symbol;decodeMap[symbol]=letter;});
+let mode="encode";
+const input=document.getElementById("messageInput");
+const output=document.getElementById("outputText");
+const inputLabel=document.getElementById("inputLabel");
+const outputLabel=document.getElementById("outputLabel");
+const helperNote=document.getElementById("helperNote");
+function encode(text){return [...text.toUpperCase()].map(char=>encodeMap[char]||char).join("");}
+function decode(text){return [...text].map(char=>decodeMap[char]||char).join("");}
+function updateMessage(){
+  const value=input.value;
+  if(!value.trim()){
+    output.innerHTML='<span class="output-placeholder">Your secret message will appear here...</span>';
+    return;
+  }
+  output.textContent=mode==="encode"?encode(value):decode(value);
+  output.classList.toggle("symbols",mode==="encode");
+}
+function setMode(nextMode){
+  mode=nextMode;
+  document.getElementById("encodeMode").classList.toggle("active",mode==="encode");
+  document.getElementById("decodeMode").classList.toggle("active",mode==="decode");
+  if(mode==="encode"){
+    inputLabel.textContent="YOUR ENGLISH MESSAGE";
+    outputLabel.textContent="YOUR LUVORA MESSAGE";
+    input.placeholder="Write your message in English...";
+    helperNote.textContent="Type in English and watch your message transform into Luvora symbols.";
+  }else{
+    inputLabel.textContent="YOUR LUVORA MESSAGE";
+    outputLabel.textContent="YOUR ENGLISH MESSAGE";
+    input.placeholder="Paste a Luvora message here...";
+    helperNote.textContent="Paste a Luvora message to translate it back into English.";
+  }
+  input.value="";
+  updateMessage();
+  input.focus();
+}
+document.getElementById("encodeMode").addEventListener("click",()=>setMode("encode"));
+document.getElementById("decodeMode").addEventListener("click",()=>setMode("decode"));
+input.addEventListener("input",updateMessage);
+document.getElementById("clearButton").addEventListener("click",()=>{input.value="";updateMessage();input.focus();});
+document.getElementById("copyButton").addEventListener("click",async()=>{
+  const value=output.innerText.trim();
+  if(!value||value.includes("Your secret message")){showToast("Nothing to copy yet");return;}
+  try{await navigator.clipboard.writeText(value);showToast("Message copied!");}
+  catch{
+    const temp=document.createElement("textarea");temp.value=value;document.body.appendChild(temp);
+    temp.select();document.execCommand("copy");temp.remove();showToast("Message copied!");
+  }
 });
-
+function showToast(message){
+  const toast=document.getElementById("toast");toast.textContent=message;
+  toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),1900);
+}
+document.querySelectorAll(".nav button").forEach(button=>{
+  button.addEventListener("click",()=>{
+    document.querySelectorAll(".nav button").forEach(item=>item.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(view=>view.classList.remove("active"));
+    button.classList.add("active");document.getElementById(button.dataset.view).classList.add("active");
+  });
+});
+const grid=document.getElementById("alphabetGrid");
+alphabet.forEach(([letter,symbol,sound])=>{
+  const item=document.createElement("div");item.className="letter";
+  const english=document.createElement("div");english.className="english";english.textContent=letter;
+  const symbolEl=document.createElement("div");symbolEl.className="symbol";symbolEl.textContent=symbol;
+  const soundEl=document.createElement("div");soundEl.className="sound";soundEl.textContent=sound;
+  item.append(english,symbolEl,soundEl);grid.appendChild(item);
+});
 </script>
-
 </body>
 </html>
