@@ -350,38 +350,55 @@ footer{text-align:center;padding:32px 10px 40px;color:#826e88;font-size:10px;let
 <body>
 <header>
   <div class="logo">LUVORA</div>
-  <div class="header-right" id="headerUser">YOUR SECRET LANGUAGE ✦</div>
+  <div class="header-right"><span id="headerUser">YOUR SECRET LANGUAGE ✦</span> <button class="btn" id="signOutButton" style="display:none;padding:7px 10px;margin-left:8px" onclick="signOut()">Sign out</button></div>
 </header>
 
 <main>
 
-<!-- ACCOUNT SELECTION -->
+<!-- ACCOUNT ACCESS -->
 <section id="loginPage">
   <div class="hero">
     <div class="eyebrow">✦ THREE FRIENDS · ONE LANGUAGE ✦</div>
     <h1>Welcome to Luvora.</h1>
-    <p>Choose your account to enter your little world.</p>
+    <p>Sign in to your private group and keep your conversations synced across devices.</p>
   </div>
-
   <div class="panel">
-    <h2>Who's here?</h2>
-    <div class="sub">Select your name to get started.</div>
-    <div class="grid">
-      <button class="profile" onclick="login('Jenna')">
-        <div class="avatar">J</div>
-        <strong>Jenna</strong>
-        <span>Enter as Jenna</span>
-      </button>
-      <button class="profile" onclick="login('Hope')">
-        <div class="avatar">H</div>
-        <strong>Hope</strong>
-        <span>Enter as Hope</span>
-      </button>
-      <button class="profile" onclick="login('Penelope')">
-        <div class="avatar">P</div>
-        <strong>Penelope</strong>
-        <span>Enter as Penelope</span>
-      </button>
+    <h2>Your Luvora account</h2>
+    <div class="sub">Create an account once, then sign in from any of your devices.</div>
+    <label for="authName">DISPLAY NAME</label>
+    <input id="authName" autocomplete="nickname" placeholder="Your name">
+    <label for="authEmail">EMAIL</label>
+    <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+    <label for="authPassword">PASSWORD</label>
+    <input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters">
+    <div class="actions">
+      <button class="btn primary" onclick="authenticate('signup')">Create account</button>
+      <button class="btn" onclick="authenticate('signin')">Sign in</button>
+    </div>
+    <p id="authStatus" class="sub" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- GROUP SETUP -->
+<section id="setupPage" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">✦ YOUR FRIEND GROUP ✦</div>
+    <h1>Set up Luvora.</h1>
+    <p>Create the group once, then invite Jenna and Hope with a private link.</p>
+  </div>
+  <div class="panel">
+    <h2>Your group</h2>
+    <div class="sub">Only approved members can read the group's messages.</div>
+    <label for="roomName">GROUP NAME</label>
+    <input id="roomName" value="The Luvora Group" maxlength="60">
+    <div class="actions">
+      <button class="btn primary" onclick="createRoom()">Create group</button>
+      <button class="btn" onclick="signOut()">Sign out</button>
+    </div>
+    <p id="setupStatus" class="sub" aria-live="polite"></p>
+    <div id="joinRequests" class="hidden">
+      <h3>Join requests</h3>
+      <div id="joinRequestList" class="sub">No requests yet.</div>
     </div>
   </div>
 </section>
@@ -479,6 +496,19 @@ footer{text-align:center;padding:32px 10px 40px;color:#826e88;font-size:10px;let
       <h2>Messages.</h2>
       <div class="sub">Your conversation with Jenna, Hope, and Penelope.</div>
 
+      <div class="result" style="margin:0 0 16px">
+        <div class="result-label">INVITE YOUR FRIENDS</div>
+        <div class="sub">Copy this group link and send it to Jenna and Hope. They can request to join; you approve them here.</div>
+        <div class="actions">
+          <button class="btn primary" onclick="copyInviteLink()">Copy invite link</button>
+          <button class="btn" onclick="loadJoinRequests()">Check requests</button>
+        </div>
+        <div id="inviteStatus" class="sub" aria-live="polite"></div>
+        <div id="ownerRequests" class="hidden">
+          <h3>Join requests</h3>
+          <div id="ownerRequestList" class="sub">No requests yet.</div>
+        </div>
+      </div>
       <div class="chat-shell">
         <div class="chat-header">
           <div class="group-avatar">♡</div>
@@ -556,6 +586,7 @@ footer{text-align:center;padding:32px 10px 40px;color:#826e88;font-size:10px;let
 
 <footer>LUVORA · THREE FRIENDS · ONE SECRET LANGUAGE</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 // OFFICIAL LUVORA 2.0 ALPHABET
 const alphabet=[
@@ -588,24 +619,208 @@ function decode(text){
     .map(c=>toLetter[c]||c).join("");
 }
 
-// ACCOUNT
-let currentUser="";
+// SUPABASE CONNECTION
+const SUPABASE_URL = "https://kcybwrdtnlflevndmzfn.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_XhOq8P5tdMgjWDKZEvgsgg_hcALWg48";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-function login(name){
-  if(currentUser) return;
+let currentUser = "";
+let currentUserId = "";
+let currentRoomId = "";
+let currentRole = "member";
+let currentRoomName = "The Luvora Group";
+let messages = [];
+let chatChannel = null;
 
-  currentUser=name;
-
-  document.getElementById("loginPage").classList.add("hidden");
-  document.getElementById("appPage").classList.remove("hidden");
-
-  document.getElementById("headerUser").textContent=name.toUpperCase()+" ✦";
-  document.getElementById("homeWelcome").textContent="Welcome back, "+name+".";
-
-  renderMessages();
+function setStatus(id, message) {
+  const node = document.getElementById(id);
+  if (node) node.textContent = message || "";
 }
 
-// NAVIGATION
+async function authenticate(mode) {
+  const name = document.getElementById("authName").value.trim();
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  if (!email || !password || (mode === "signup" && !name)) {
+    setStatus("authStatus", "Please enter your name, email, and password.");
+    return;
+  }
+  if (password.length < 8) {
+    setStatus("authStatus", "Please use a password with at least 8 characters.");
+    return;
+  }
+  setStatus("authStatus", mode === "signup" ? "Creating your account..." : "Signing in...");
+  try {
+    const result = mode === "signup"
+      ? await db.auth.signUp({ email, password, options: { data: { display_name: name } } })
+      : await db.auth.signInWithPassword({ email, password });
+    if (result.error) throw result.error;
+    if (result.data.session) {
+      await enterLuvora(result.data.session);
+    } else {
+      setStatus("authStatus", "Check your email for the confirmation link, then return here and sign in.");
+    }
+  } catch (error) {
+    setStatus("authStatus", error.message || "We couldn't sign you in. Please try again.");
+  }
+}
+
+async function enterLuvora(session) {
+  const user = session.user;
+  currentUserId = user.id;
+  currentUser = user.user_metadata?.display_name || user.email?.split("@")[0] || "Friend";
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("setupPage").classList.add("hidden");
+  document.getElementById("appPage").classList.add("hidden");
+  document.getElementById("headerUser").textContent = currentUser.toUpperCase() + " ✦";
+  document.getElementById("signOutButton").style.display = "inline-block";
+
+  const { data: membership, error } = await db.from("luvora_members")
+    .select("room_id,display_name,role").eq("user_id", currentUserId).limit(1).maybeSingle();
+  if (error) {
+    setStatus("authStatus", error.message);
+    document.getElementById("loginPage").classList.remove("hidden");
+    return;
+  }
+  if (membership) {
+    currentRoomId = membership.room_id;
+    currentUser = membership.display_name || currentUser;
+    currentRole = membership.role;
+    await openGroup();
+    return;
+  }
+
+  const invitedRoom = new URLSearchParams(location.search).get("room");
+  if (invitedRoom) {
+    const { error: requestError } = await db.from("luvora_join_requests").insert({
+      room_id: invitedRoom, user_id: currentUserId, display_name: currentUser
+    });
+    document.getElementById("setupPage").classList.remove("hidden");
+    setStatus("setupStatus", requestError && requestError.code !== "23505"
+      ? requestError.message
+      : "Your request was sent. The group owner needs to approve it before you can see messages.");
+  } else {
+    document.getElementById("setupPage").classList.remove("hidden");
+    setStatus("setupStatus", "You are signed in. Create the group to get started.");
+  }
+}
+
+async function createRoom() {
+  const name = document.getElementById("roomName").value.trim() || "The Luvora Group";
+  setStatus("setupStatus", "Creating your group...");
+  try {
+    const { data: room, error } = await db.from("luvora_rooms")
+      .insert({ name, created_by: currentUserId }).select("id,name").single();
+    if (error) throw error;
+    const { error: memberError } = await db.from("luvora_members").insert({
+      room_id: room.id, user_id: currentUserId, display_name: currentUser, role: "owner"
+    });
+    if (memberError) throw memberError;
+    currentRoomId = room.id;
+    currentRoomName = room.name;
+    currentRole = "owner";
+    await openGroup();
+  } catch (error) {
+    setStatus("setupStatus", error.message || "Couldn't create the group.");
+  }
+}
+
+async function openGroup() {
+  const { data: room, error } = await db.from("luvora_rooms")
+    .select("id,name").eq("id", currentRoomId).single();
+  if (error) {
+    setStatus("setupStatus", error.message);
+    document.getElementById("setupPage").classList.remove("hidden");
+    return;
+  }
+  currentRoomName = room.name;
+  document.getElementById("homeWelcome").textContent = "Welcome back, " + currentUser + ".";
+  document.querySelector(".chat-heading strong").textContent = currentRoomName;
+  document.querySelector(".chat-heading span").textContent = "Private Luvora group";
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("setupPage").classList.add("hidden");
+  document.getElementById("appPage").classList.remove("hidden");
+  document.getElementById("signOutButton").style.display = "inline-block";
+  await loadMessages();
+  startRealtime();
+  if (currentRole === "owner") {
+    document.getElementById("ownerRequests").classList.remove("hidden");
+    await loadJoinRequests();
+  }
+}
+
+async function copyInviteLink() {
+  if (!currentRoomId) return;
+  const invite = location.origin + location.pathname + "?room=" + encodeURIComponent(currentRoomId);
+  await copyValue(invite);
+  setStatus("inviteStatus", "Invite link copied. Send it privately to your friends.");
+}
+
+async function loadJoinRequests() {
+  if (!currentRoomId || currentRole !== "owner") return;
+  const { data, error } = await db.from("luvora_join_requests")
+    .select("id,user_id,display_name,created_at").eq("room_id", currentRoomId).order("created_at");
+  if (error) {
+    setStatus("inviteStatus", error.message);
+    return;
+  }
+  const target = document.getElementById("ownerRequestList");
+  target.replaceChildren();
+  if (!data.length) {
+    target.textContent = "No requests yet.";
+    return;
+  }
+  data.forEach(request => {
+    const row = document.createElement("div");
+    row.className = "actions";
+    const label = document.createElement("span");
+    label.textContent = request.display_name + " wants to join";
+    const approve = document.createElement("button");
+    approve.className = "btn primary";
+    approve.textContent = "Approve";
+    approve.onclick = () => approveJoinRequest(request);
+    row.append(label, approve);
+    target.appendChild(row);
+  });
+}
+
+async function approveJoinRequest(request) {
+  const { error } = await db.from("luvora_members").insert({
+    room_id: currentRoomId, user_id: request.user_id,
+    display_name: request.display_name, role: "member"
+  });
+  if (error) {
+    setStatus("inviteStatus", error.message);
+    return;
+  }
+  await db.from("luvora_join_requests").delete().eq("id", request.id);
+  setStatus("inviteStatus", request.display_name + " has been added to the group.");
+  await loadJoinRequests();
+}
+
+async function signOut() {
+  if (chatChannel) {
+    await db.removeChannel(chatChannel);
+    chatChannel = null;
+  }
+  await db.auth.signOut();
+  currentUser = "";
+  currentUserId = "";
+  currentRoomId = "";
+  currentRole = "member";
+  messages = [];
+  document.getElementById("appPage").classList.add("hidden");
+  document.getElementById("setupPage").classList.add("hidden");
+  document.getElementById("loginPage").classList.remove("hidden");
+  document.getElementById("signOutButton").style.display = "none";
+  document.getElementById("headerUser").textContent = "YOUR SECRET LANGUAGE ✦";
+}
+
+db.auth.getSession().then(({ data }) => {
+  if (data.session) enterLuvora(data.session);
+});
+
+//// NAVIGATION
 function showPage(page){
   document.querySelectorAll(".tab").forEach(t=>{
     t.classList.toggle("active",t.dataset.page===page);
@@ -694,167 +909,151 @@ function clearTranslator(){
   updateTranslator();
 }
 
-// CHAT
-let chatMode="english";
-const chatInput=document.getElementById("chatInput");
-const composerPreview=document.getElementById("composerPreview");
-const CHAT_KEY="luvora_group_messages_v2";
+// CHAT — CLOUD-SYNCED
+let chatMode = "english";
+const chatInput = document.getElementById("chatInput");
+const composerPreview = document.getElementById("composerPreview");
 
-let messages=[];
-
-try{
-  messages=JSON.parse(localStorage.getItem(CHAT_KEY)||"[]");
-  if(!Array.isArray(messages)) messages=[];
-}catch(e){
-  messages=[];
-}
-
-function setChatMode(mode){
-  chatMode=mode;
-
-  document.getElementById("chatEnglish").classList.toggle("active",mode==="english");
-  document.getElementById("chatLuvora").classList.toggle("active",mode==="luvora");
-
-  chatInput.placeholder=
-    mode==="english"?"Write a message...":"Write or paste Luvora symbols...";
-
+function setChatMode(mode) {
+  chatMode = mode;
+  document.getElementById("chatEnglish").classList.toggle("active", mode === "english");
+  document.getElementById("chatLuvora").classList.toggle("active", mode === "luvora");
+  chatInput.placeholder = mode === "english" ? "Write a message..." : "Write or paste Luvora symbols...";
   updateComposerPreview();
 }
 
-function updateComposerPreview(){
-  const value=chatInput.value.trim();
-
-  if(!value){
-    composerPreview.textContent="";
-    return;
-  }
-
-  const translated=chatMode==="english"?encode(value):decode(value);
-
+function updateComposerPreview() {
+  const value = chatInput.value.trim();
+  if (!value) { composerPreview.textContent = ""; return; }
+  const translated = chatMode === "english" ? encode(value) : decode(value);
   composerPreview.replaceChildren();
-
-  const label=document.createElement("strong");
-  label.textContent=chatMode==="english"?"LUVORA PREVIEW  ":"ENGLISH PREVIEW  ";
-
-  composerPreview.append(label,document.createTextNode(translated));
+  const label = document.createElement("strong");
+  label.textContent = chatMode === "english" ? "LUVORA PREVIEW  " : "ENGLISH PREVIEW  ";
+  composerPreview.append(label, document.createTextNode(translated));
 }
 
-chatInput.addEventListener("input",()=>{
-  chatInput.style.height="46px";
-  chatInput.style.height=Math.min(chatInput.scrollHeight,120)+"px";
+chatInput.addEventListener("input", () => {
+  chatInput.style.height = "46px";
+  chatInput.style.height = Math.min(chatInput.scrollHeight, 120) + "px";
   updateComposerPreview();
 });
 
-function sendMessage(){
-  const original=chatInput.value.trim();
-
-  if(!original||!currentUser) return;
-
-  const english=chatMode==="english"?original:decode(original);
-  const coded=chatMode==="english"?encode(original):original;
-
-  messages.push({
-    sender:currentUser,
-    english,
-    coded,
-    time:new Date().toLocaleTimeString([],{
-      hour:"numeric",
-      minute:"2-digit"
-    })
+async function sendMessage() {
+  const original = chatInput.value.trim();
+  if (!original || !currentUserId || !currentRoomId) return;
+  const coded = chatMode === "english" ? encode(original) : encode(decode(original));
+  const { error } = await db.from("luvora_messages").insert({
+    room_id: currentRoomId,
+    sender_id: currentUserId,
+    sender_name: currentUser,
+    body: coded
   });
-
-  try{
-    localStorage.setItem(CHAT_KEY,JSON.stringify(messages));
-  }catch(e){}
-
-  chatInput.value="";
-  chatInput.style.height="46px";
+  if (error) {
+    setStatus("inviteStatus", "Message not sent: " + error.message);
+    return;
+  }
+  chatInput.value = "";
+  chatInput.style.height = "46px";
   updateComposerPreview();
-
-  renderMessages();
+  await loadMessages();
   chatInput.focus();
 }
 
-chatInput.addEventListener("keydown",event=>{
-  if(event.key==="Enter"&&!event.shiftKey){
+chatInput.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
     sendMessage();
   }
 });
 
-function renderMessages(){
-  const feed=document.getElementById("chatFeed");
-  feed.replaceChildren();
+async function loadMessages() {
+  if (!currentRoomId) return;
+  const { data, error } = await db.from("luvora_messages")
+    .select("id,room_id,sender_id,sender_name,body,created_at")
+    .eq("room_id", currentRoomId).order("created_at", { ascending: true }).limit(200);
+  if (error) {
+    setStatus("inviteStatus", "Couldn't load messages: " + error.message);
+    return;
+  }
+  messages = data || [];
+  renderMessages();
+}
 
-  if(messages.length===0){
-    const empty=document.createElement("div");
-    empty.className="chat-empty";
-    empty.textContent="Your conversation starts here. Send the first message!";
+function startRealtime() {
+  if (chatChannel) db.removeChannel(chatChannel);
+  chatChannel = db.channel("luvora-room-" + currentRoomId)
+    .on("postgres_changes", {
+      event: "INSERT", schema: "public", table: "luvora_messages",
+      filter: "room_id=eq." + currentRoomId
+    }, payload => {
+      if (!messages.some(message => message.id === payload.new.id)) {
+        messages.push(payload.new);
+        messages.sort((a,b) => new Date(a.created_at) - new Date(b.created_at));
+        renderMessages();
+      }
+    })
+    .subscribe();
+}
+
+function renderMessages() {
+  const feed = document.getElementById("chatFeed");
+  feed.replaceChildren();
+  if (!messages.length) {
+    const empty = document.createElement("div");
+    empty.className = "chat-empty";
+    empty.textContent = "Your conversation starts here. Send the first message!";
     feed.appendChild(empty);
     return;
   }
-
-  const day=document.createElement("div");
-  day.className="chat-day";
-  day.textContent="GROUP CONVERSATION";
+  const day = document.createElement("div");
+  day.className = "chat-day";
+  day.textContent = "GROUP CONVERSATION";
   feed.appendChild(day);
-
-  messages.forEach(message=>{
-    const mine=message.sender===currentUser;
-
-    const row=document.createElement("div");
-    row.className="chat-row"+(mine?" mine":" "+message.sender.toLowerCase());
-
-    const avatar=document.createElement("div");
-    avatar.className="chat-avatar";
-    avatar.textContent=message.sender.charAt(0);
-
-    const wrap=document.createElement("div");
-    wrap.className="chat-bubble-wrap";
-
-    const sender=document.createElement("div");
-    sender.className="chat-sender";
-    sender.textContent=mine?"You":message.sender;
-
-    const bubble=document.createElement("div");
-    bubble.className="chat-bubble";
-
-    const symbols=document.createElement("div");
-    symbols.className="chat-symbols";
-    symbols.textContent=message.coded;
-
-    const translation=document.createElement("div");
-    translation.className="chat-translation";
-    translation.textContent=message.english;
-
-    bubble.append(symbols,translation);
-
-    const meta=document.createElement("div");
-    meta.className="chat-meta";
-
-    const time=document.createElement("span");
-    time.textContent=message.time||"";
-
-    const copy=document.createElement("button");
-    copy.className="chat-copy";
-    copy.textContent="Copy";
-    copy.addEventListener("click",()=>copyValue(message.coded));
-
-    meta.append(time,copy);
-    wrap.append(sender,bubble,meta);
-    row.append(avatar,wrap);
+  messages.forEach(message => {
+    const mine = message.sender_id === currentUserId;
+    const row = document.createElement("div");
+    row.className = "chat-row" + (mine ? " mine" : "");
+    const avatar = document.createElement("div");
+    avatar.className = "chat-avatar";
+    avatar.textContent = (message.sender_name || "F").charAt(0).toUpperCase();
+    const wrap = document.createElement("div");
+    wrap.className = "chat-bubble-wrap";
+    const sender = document.createElement("div");
+    sender.className = "chat-sender";
+    sender.textContent = mine ? "You" : message.sender_name;
+    const bubble = document.createElement("div");
+    bubble.className = "chat-bubble";
+    const symbols = document.createElement("div");
+    symbols.className = "chat-symbols";
+    symbols.textContent = message.body || "";
+    const translation = document.createElement("div");
+    translation.className = "chat-translation";
+    translation.textContent = decode(message.body || "");
+    bubble.append(symbols, translation);
+    const meta = document.createElement("div");
+    meta.className = "chat-meta";
+    const time = document.createElement("span");
+    time.textContent = message.created_at
+      ? new Date(message.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      : "";
+    const copy = document.createElement("button");
+    copy.className = "chat-copy";
+    copy.textContent = "Copy";
+    copy.addEventListener("click", () => copyValue(message.body || ""));
+    meta.append(time, copy);
+    wrap.append(sender, bubble, meta);
+    row.append(avatar, wrap);
     feed.appendChild(row);
   });
-
   scrollChatToBottom();
 }
 
-function scrollChatToBottom(){
-  const feed=document.getElementById("chatFeed");
-  if(feed) feed.scrollTop=feed.scrollHeight;
+function scrollChatToBottom() {
+  const feed = document.getElementById("chatFeed");
+  if (feed) feed.scrollTop = feed.scrollHeight;
 }
 
-// ALPHABET DISPLAY
+//// ALPHABET DISPLAY
 const alphabetGrid=document.getElementById("alphabetGrid");
 
 alphabet.forEach(([letter,symbol,sound])=>{
