@@ -572,7 +572,17 @@ function decode(text){
 // SUPABASE CONNECTION
 const SUPABASE_URL="https://kcybwrdtnlflevndmzfn.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_XhOq8P5tdMgjWDKZEvgsgg_hcALWg48";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+// Force a fresh sign-in on every device after this release.
+const LEGACY_AUTH_STORAGE_KEY = "sb-kcybwrdtnlflevndmzfn-auth-token";
+try {
+  localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY);
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith("luvora-local-")) localStorage.removeItem(key);
+  }
+} catch (error) {}
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+  auth:{storageKey:"luvora-auth-v2",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+});
 const LUVORA_ROOM_ID="11111111-1111-4111-8111-111111111111";
 const LUVORA_LOGIN_DOMAIN="luvora.app";
 let currentUser="",currentUserId="",currentRoomId=LUVORA_ROOM_ID,currentRole="member",currentRoomName="The Luvora Group",messages=[],chatChannel=null;
@@ -596,17 +606,20 @@ async function enterLuvora(session){
  document.getElementById("loginPage").classList.add("hidden");document.getElementById("appPage").classList.add("hidden");
  document.getElementById("headerUser").textContent=currentUser.toUpperCase()+" ✦";document.getElementById("signOutButton").style.display="inline-block";
  try{
-  const {data:room,error:roomReadError}=await db.from("luvora_rooms").select("id,name").eq("id",LUVORA_ROOM_ID).maybeSingle();
+  let {data:room,error:roomReadError}=await db.from("luvora_rooms").select("id,name,created_by").eq("id",LUVORA_ROOM_ID).maybeSingle();
   if(roomReadError)throw roomReadError;
-  if(!room){const {error:createError}=await db.from("luvora_rooms").insert({id:LUVORA_ROOM_ID,name:"The Luvora Group",created_by:currentUserId});if(createError&&createError.code!=="23505")throw createError;}
+  if(!room){
+   const {data:createdRoom,error:createError}=await db.from("luvora_rooms").insert({id:LUVORA_ROOM_ID,name:"The Luvora Group",created_by:currentUserId}).select("id,name,created_by").single();
+   if(createError)throw createError;
+   room=createdRoom;
+  }
   const {data:membership,error:memberReadError}=await db.from("luvora_members").select("room_id,display_name,role").eq("room_id",LUVORA_ROOM_ID).eq("user_id",currentUserId).maybeSingle();
   if(memberReadError)throw memberReadError;
   if(membership){currentUser=membership.display_name||currentUser;currentRole=membership.role;}
   else{
-   const {count,error:countError}=await db.from("luvora_members").select("user_id",{count:"exact",head:true}).eq("room_id",LUVORA_ROOM_ID);
-   if(countError)throw countError;
-   const {error:joinError}=await db.from("luvora_members").insert({room_id:LUVORA_ROOM_ID,user_id:currentUserId,display_name:currentUser,role:(count||0)===0?"owner":"member"});
-   if(joinError)throw joinError;currentRole=(count||0)===0?"owner":"member";
+   currentRole=room.created_by===currentUserId?"owner":"member";
+   const {error:joinError}=await db.from("luvora_members").insert({room_id:LUVORA_ROOM_ID,user_id:currentUserId,display_name:currentUser,role:currentRole});
+   if(joinError)throw joinError;
   }
   currentRoomId=LUVORA_ROOM_ID;await openGroup();
  }catch(error){setStatus("authStatus",error.message||"Couldn't open the shared Luvora chat.");document.getElementById("loginPage").classList.remove("hidden");}
