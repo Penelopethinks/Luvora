@@ -357,7 +357,7 @@ footer{text-align:center;padding:32px 10px 40px;color:#826e88;font-size:10px;let
 
 <!-- ACCOUNT ACCESS -->
 <section id="loginPage">
-  <div class="hero"><div class="eyebrow">✦ THREE FRIENDS · ONE LANGUAGE ✦</div><h1>Welcome to Luvora.</h1><p>Your own little space to talk, share, and speak in code.</p></div>
+  <div class="hero"><div class="eyebrow">✦ THREE FRIENDS · ONE LANGUAGE ✦</div><h1>Welcome to Luvora.</h1><p>One shared conversation for your friends, with your own secret language.</p></div>
   <div class="panel"><h2>Your Luvora login</h2><div class="sub">Use the same name and password every time, on any device.</div>
     <label for="authName">YOUR NAME</label><input id="authName" autocomplete="username" maxlength="20" placeholder="Letters, numbers, or _">
     <label for="authPassword">PASSWORD</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters">
@@ -400,12 +400,12 @@ footer{text-align:center;padding:32px 10px 40px;color:#826e88;font-size:10px;let
       <div class="home-main-card" onclick="showPage('messages')">
         <div class="home-card-top">
           <span class="home-label">YOUR CONVERSATION</span>
-          <span class="home-status">GROUP SPACE</span>
+          <span class="home-status">ONE SHARED CHAT</span>
         </div>
 
         <div class="home-main-content">
           <div>
-            <h3>The Luvora Group</h3>
+            <h3>Luvora Chat</h3>
             <p>One conversation. Three friends. Your own language.</p>
           </div>
           <div class="home-arrow">↗</div>
@@ -463,7 +463,7 @@ footer{text-align:center;padding:32px 10px 40px;color:#826e88;font-size:10px;let
         <div class="chat-header">
           <div class="group-avatar">♡</div>
           <div class="chat-heading">
-            <strong>The Luvora Group</strong>
+            <strong>Luvora Chat</strong>
             <span>Jenna · Hope · Penelope</span>
           </div>
           <div class="chat-online">✦ Group</div>
@@ -572,20 +572,33 @@ function decode(text){
 // SUPABASE CONNECTION
 const SUPABASE_URL="https://kcybwrdtnlflevndmzfn.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_XhOq8P5tdMgjWDKZEvgsgg_hcALWg48";
-// Force a fresh sign-in on every device after this release.
-const LEGACY_AUTH_STORAGE_KEY = "sb-kcybwrdtnlflevndmzfn-auth-token";
+// One-time Luvora reset: clear this app's old local data and force every device
+// to sign in again. The reset marker prevents signing users out on every visit.
+const LUVORA_RESET_MARKER = "luvora-reset-20261209-v4";
+const LEGACY_SUPABASE_AUTH_KEY = "sb-kcybwrdtnlflevndmzfn-auth-token";
 try {
-  localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY);
-  for (const key of Object.keys(localStorage)) {
-    if (key.startsWith("luvora-local-")) localStorage.removeItem(key);
+  if (localStorage.getItem(LUVORA_RESET_MARKER) !== "done") {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith("luvora-") || key === LEGACY_SUPABASE_AUTH_KEY)) {
+        localStorage.removeItem(key);
+      }
+    }
+    localStorage.setItem(LUVORA_RESET_MARKER, "done");
+  }
+} catch (error) {}
+try {
+  for (let i = sessionStorage.length - 1; i >= 0; i--) {
+    const key = sessionStorage.key(i);
+    if (key && key.startsWith("luvora-")) sessionStorage.removeItem(key);
   }
 } catch (error) {}
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
-  auth:{storageKey:"luvora-auth-v2",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  auth:{storageKey:"luvora-auth-v4",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
 });
 const LUVORA_ROOM_ID="11111111-1111-4111-8111-111111111111";
 const LUVORA_LOGIN_DOMAIN="luvora.app";
-let currentUser="",currentUserId="",currentRoomId=LUVORA_ROOM_ID,currentRole="member",currentRoomName="The Luvora Group",messages=[],chatChannel=null;
+let currentUser="",currentUserId="",currentRoomId=LUVORA_ROOM_ID,currentRole="member",currentRoomName="Luvora Chat",messages=[],chatChannel=null;
 function setStatus(id,message){const node=document.getElementById(id);if(node)node.textContent=message||"";}
 function usernameEmail(name){return name.toLowerCase()+"@"+LUVORA_LOGIN_DOMAIN;}
 async function authenticate(mode){
@@ -597,7 +610,7 @@ async function authenticate(mode){
   const email=usernameEmail(name);
   const result=mode==="signup"?await db.auth.signUp({email,password,options:{data:{display_name:name,luvora_username:name.toLowerCase()}}}):await db.auth.signInWithPassword({email,password});
   if(result.error)throw result.error;
-  if(!result.data.session){setStatus("authStatus","Username-only login needs email confirmation turned OFF in the Supabase Email provider settings. Then sign in here.");return;}
+  if(!result.data.session){setStatus("authStatus","Your account was created. Please tap Sign in to continue.");return;}
   await enterLuvora(result.data.session);
  }catch(error){setStatus("authStatus",error.message||"We couldn't sign you in. Please try again.");}
 }
@@ -625,7 +638,7 @@ async function enterLuvora(session){
  }catch(error){setStatus("authStatus",error.message||"Couldn't open the shared Luvora chat.");document.getElementById("loginPage").classList.remove("hidden");}
 }
 async function openGroup(){
- currentRoomName="The Luvora Group";document.getElementById("homeWelcome").textContent="Welcome back, "+currentUser+".";
+ currentRoomName="Luvora Chat";document.getElementById("homeWelcome").textContent="Welcome back, "+currentUser+".";
  document.querySelector(".chat-heading strong").textContent=currentRoomName;document.querySelector(".chat-heading span").textContent="Your shared conversation";
  document.getElementById("loginPage").classList.add("hidden");document.getElementById("appPage").classList.remove("hidden");document.getElementById("signOutButton").style.display="inline-block";
  await loadMessages();startRealtime();
