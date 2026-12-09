@@ -357,12 +357,43 @@ footer{text-align:center;padding:32px 10px 40px;color:#826e88;font-size:10px;let
 
 <!-- ACCOUNT ACCESS -->
 <section id="loginPage">
-  <div class="hero"><div class="eyebrow">✦ THREE FRIENDS · ONE LANGUAGE ✦</div><h1>Welcome to Luvora.</h1><p>One shared conversation for your friends, with your own secret language.</p></div>
-  <div class="panel"><h2>Your Luvora login</h2><div class="sub">Choose Jenna, Penelope, or Hope, then enter your password. No email address or group selection needed. Hope creates her account once; everyone else signs in.</div>
-    <label for="authName">YOUR NAME</label><select id="authName" autocomplete="username"><option value="">Choose your name</option><option value="Jenna">Jenna</option><option value="Penelope">Penelope</option><option value="Hope">Hope</option></select>
-    <label for="authPassword">PASSWORD</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters">
-    <div class="actions"><button class="btn primary" onclick="authenticate('signup')">Create account</button><button class="btn" onclick="authenticate('signin')">Sign in</button></div>
+  <div class="hero">
+    <div class="eyebrow">✦ THREE FRIENDS · ONE LANGUAGE ✦</div>
+    <h1>Welcome to Luvora.</h1>
+    <p>One shared conversation for your friends, with your own secret language.</p>
+  </div>
+  <div class="panel">
+    <h2>Enter Luvora</h2>
+    <div class="sub">Choose your name. That's all you need to enter.</div>
+    <label for="authName">YOUR NAME</label>
+    <select id="authName" autocomplete="off">
+      <option value="">Choose your name</option>
+      <option value="Jenna">Jenna</option>
+      <option value="Penelope">Penelope</option>
+      <option value="Hope">Hope</option>
+    </select>
+    <div class="actions">
+      <button class="btn primary" onclick="authenticate()">Enter Luvora</button>
+    </div>
     <p id="authStatus" class="sub" aria-live="polite"></p>
+    <p class="sub" style="margin-top:12px;font-size:11px">Penelope should enter first to open the group. Jenna and Hope can then request access.</p>
+  </div>
+</section>
+
+<!-- APPROVAL WAITING ROOM -->
+<section id="pendingPage" class="hidden">
+  <div class="hero">
+    <div class="eyebrow">✦ ALMOST THERE ✦</div>
+    <h1>One moment.</h1>
+    <p>Your name has been sent to the Luvora group owner.</p>
+  </div>
+  <div class="panel">
+    <h2>Waiting for approval</h2>
+    <p id="pendingStatus" class="sub" aria-live="polite">Your request is waiting for Penelope to approve it.</p>
+    <div class="actions">
+      <button class="btn primary" onclick="checkPendingStatus()">Check approval</button>
+      <button class="btn" onclick="signOut()">Back</button>
+    </div>
   </div>
 </section>
 
@@ -459,7 +490,13 @@ footer{text-align:center;padding:32px 10px 40px;color:#826e88;font-size:10px;let
       <h2>Messages.</h2>
       <div class="sub">One shared conversation for the three of you.</div>
 
-      <div class="result" style="margin:0 0 16px"><div class="result-label">YOUR SHARED CHAT</div><div class="sub">One conversation for the three of you. Sign in with your own name and password on each device.</div><p id="chatStatus" class="sub" aria-live="polite"></p></div><div class="chat-shell">
+      <div class="result" style="margin:0 0 16px"><div class="result-label">YOUR SHARED CHAT</div><div class="sub">One conversation for the three of you. Choose your name on each device. Penelope approves new devices.</div><p id="chatStatus" class="sub" aria-live="polite"></p></div><div id="approvalPanel" class="result hidden" style="margin:0 0 16px">
+        <div class="result-label">FRIEND REQUESTS</div>
+        <div class="sub">Approve Jenna and Hope's devices before they can read the group chat.</div>
+        <div id="approvalList" class="sub">No requests waiting.</div>
+        <div class="actions"><button class="btn" onclick="loadJoinRequests()">Refresh requests</button></div>
+      </div>
+      <div class="chat-shell">
         <div class="chat-header">
           <div class="group-avatar">♡</div>
           <div class="chat-heading">
@@ -572,100 +609,237 @@ function decode(text){
 // SUPABASE CONNECTION
 const SUPABASE_URL="https://kcybwrdtnlflevndmzfn.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_XhOq8P5tdMgjWDKZEvgsgg_hcALWg48";
-// One-time Luvora reset: clear this app's old local data and force every device
-// to sign in again. The reset marker prevents signing users out on every visit.
-const LUVORA_RESET_MARKER = "luvora-reset-20261209-v5";
-const LEGACY_SUPABASE_AUTH_KEY = "sb-kcybwrdtnlflevndmzfn-auth-token";
-try {
-  if (localStorage.getItem(LUVORA_RESET_MARKER) !== "done") {
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i);
-      if (key && (key.startsWith("luvora-") || key === LEGACY_SUPABASE_AUTH_KEY)) {
+const LUVORA_ROOM_ID="11111111-1111-4111-8111-111111111111";
+
+// One-time reset: remove old password-based sessions and app-local data
+// from each browser when it first loads this release.
+const LUVORA_RESET_MARKER="luvora-reset-20261209-name-only-v6";
+try{
+  if(localStorage.getItem(LUVORA_RESET_MARKER)!=="done"){
+    for(let i=localStorage.length-1;i>=0;i--){
+      const key=localStorage.key(i);
+      if(key&&(key.startsWith("luvora-")||key==="sb-kcybwrdtnlflevndmzfn-auth-token")){
         localStorage.removeItem(key);
       }
     }
-    localStorage.setItem(LUVORA_RESET_MARKER, "done");
+    localStorage.setItem(LUVORA_RESET_MARKER,"done");
   }
-} catch (error) {}
-try {
-  for (let i = sessionStorage.length - 1; i >= 0; i--) {
-    const key = sessionStorage.key(i);
-    if (key && key.startsWith("luvora-")) sessionStorage.removeItem(key);
+}catch(error){}
+try{
+  for(let i=sessionStorage.length-1;i>=0;i--){
+    const key=sessionStorage.key(i);
+    if(key&&key.startsWith("luvora-"))sessionStorage.removeItem(key);
   }
-} catch (error) {}
+}catch(error){}
+
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
-  auth:{storageKey:"luvora-auth-v5",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  auth:{storageKey:"luvora-anonymous-v6",persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
 });
-const LUVORA_ROOM_ID="11111111-1111-4111-8111-111111111111";
-const LUVORA_LOGIN_DOMAIN="luvora.app";
-let currentUser="",currentUserId="",currentRoomId=LUVORA_ROOM_ID,currentRole="member",currentRoomName="Luvora Chat",messages=[],chatChannel=null;
-function setStatus(id,message){const node=document.getElementById(id);if(node)node.textContent=message||"";}
-async function authenticate(mode){
- const name=document.getElementById("authName").value;
- const password=document.getElementById("authPassword").value;
- if(!["Jenna","Penelope","Hope"].includes(name)){
-  setStatus("authStatus","Please choose Jenna, Penelope, or Hope.");
-  return;
- }
- if(password.length<8||password.length>128){
-  setStatus("authStatus","Your password must be 8–128 characters.");
-  return;
- }
- setStatus("authStatus",mode==="signup"?"Setting up your account...":"Signing in...");
- try{
-  const response=await fetch(SUPABASE_URL+"/functions/v1/luvora-auth",{
-   method:"POST",
-   headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},
-   body:JSON.stringify({action:mode,name,password})
-  });
-  const result=await response.json();
-  if(!response.ok)throw new Error(result.error||"Sign-in failed. Please try again.");
-  const {data,error}=await db.auth.setSession({
-   access_token:result.session.access_token,
-   refresh_token:result.session.refresh_token
-  });
-  if(error)throw error;
-  if(!data.session)throw new Error("Your session could not be started. Please try again.");
-  await enterLuvora(data.session);
- }catch(error){
-  setStatus("authStatus",error.message||"We couldn't sign you in. Please try again.");
- }
+let currentUser="",currentUserId="",currentRoomId=LUVORA_ROOM_ID,currentRole="member",messages=[],chatChannel=null;
+
+function setStatus(id,message){
+  const node=document.getElementById(id);
+  if(node)node.textContent=message||"";
 }
+
+function showLogin(message=""){
+  document.getElementById("loginPage").classList.remove("hidden");
+  document.getElementById("pendingPage").classList.add("hidden");
+  document.getElementById("appPage").classList.add("hidden");
+  document.getElementById("signOutButton").style.display="none";
+  document.getElementById("headerUser").textContent="YOUR SECRET LANGUAGE ✦";
+  if(message)setStatus("authStatus",message);
+}
+
+async function authenticate(){
+  const name=document.getElementById("authName").value;
+  if(!["Jenna","Penelope","Hope"].includes(name)){
+    setStatus("authStatus","Please choose Jenna, Penelope, or Hope.");
+    return;
+  }
+  setStatus("authStatus","Opening your Luvora space...");
+  try{
+    const {data,error}=await db.auth.signInAnonymously({
+      options:{data:{display_name:name,luvora_name:name}}
+    });
+    if(error)throw error;
+    if(!data.session)throw new Error("Your Luvora session could not be started. Please try again.");
+    await enterLuvora(data.session);
+  }catch(error){
+    const message=error.message||"Couldn't enter Luvora. Please try again.";
+    if(/anonymous|disabled|not enabled/i.test(message)){
+      setStatus("authStatus","Enable Anonymous Sign-Ins in Supabase → Authentication → Sign In / Providers → Anonymous, then try again.");
+    }else{
+      setStatus("authStatus",message);
+    }
+  }
+}
+
 async function enterLuvora(session){
- const user=session.user;currentUserId=user.id;currentUser=user.user_metadata?.display_name||user.user_metadata?.luvora_username||"Friend";
- document.getElementById("loginPage").classList.add("hidden");document.getElementById("appPage").classList.add("hidden");
- document.getElementById("headerUser").textContent=currentUser.toUpperCase()+" ✦";document.getElementById("signOutButton").style.display="inline-block";
- try{
-  let {data:room,error:roomReadError}=await db.from("luvora_rooms").select("id,name,created_by").eq("id",LUVORA_ROOM_ID).maybeSingle();
-  if(roomReadError)throw roomReadError;
-  if(!room){
-   const {data:createdRoom,error:createError}=await db.from("luvora_rooms").insert({id:LUVORA_ROOM_ID,name:"The Luvora Group",created_by:currentUserId}).select("id,name,created_by").single();
-   if(createError)throw createError;
-   room=createdRoom;
+  const user=session.user;
+  currentUserId=user.id;
+  currentUser=user.user_metadata?.display_name||user.user_metadata?.luvora_name||"";
+  if(!["Jenna","Penelope","Hope"].includes(currentUser)){
+    await signOut();
+    showLogin("Please choose your name to enter Luvora.");
+    return;
   }
-  const {data:membership,error:memberReadError}=await db.from("luvora_members").select("room_id,display_name,role").eq("room_id",LUVORA_ROOM_ID).eq("user_id",currentUserId).maybeSingle();
-  if(memberReadError)throw memberReadError;
-  if(membership){currentUser=membership.display_name||currentUser;currentRole=membership.role;}
-  else{
-   currentRole=room.created_by===currentUserId?"owner":"member";
-   const {error:joinError}=await db.from("luvora_members").insert({room_id:LUVORA_ROOM_ID,user_id:currentUserId,display_name:currentUser,role:currentRole});
-   if(joinError)throw joinError;
+
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("pendingPage").classList.add("hidden");
+  document.getElementById("appPage").classList.add("hidden");
+  document.getElementById("headerUser").textContent=currentUser.toUpperCase()+" ✦";
+  document.getElementById("signOutButton").style.display="inline-block";
+
+  try{
+    const {data:membership,error:memberError}=await db.from("luvora_members")
+      .select("room_id,display_name,role")
+      .eq("room_id",LUVORA_ROOM_ID)
+      .eq("user_id",currentUserId)
+      .maybeSingle();
+    if(memberError)throw memberError;
+
+    if(membership){
+      currentUser=membership.display_name;
+      currentRole=membership.role;
+      currentRoomId=membership.room_id;
+      await openGroup();
+      return;
+    }
+
+    const {data:joinResult,error:joinError}=await db.rpc("luvora_join_with_name",{
+      p_display_name:currentUser
+    });
+    if(joinError)throw joinError;
+
+    if(joinResult==="pending"){
+      document.getElementById("pendingPage").classList.remove("hidden");
+      setStatus("pendingStatus","Your request to join as "+currentUser+" is waiting for Penelope to approve it.");
+      return;
+    }
+
+    const {data:newMembership,error:newMemberError}=await db.from("luvora_members")
+      .select("room_id,display_name,role")
+      .eq("room_id",LUVORA_ROOM_ID)
+      .eq("user_id",currentUserId)
+      .single();
+    if(newMemberError)throw newMemberError;
+    currentRole=newMembership.role;
+    currentRoomId=newMembership.room_id;
+    await openGroup();
+  }catch(error){
+    showLogin(error.message||"Couldn't open the Luvora group. Please try again.");
   }
-  currentRoomId=LUVORA_ROOM_ID;await openGroup();
- }catch(error){setStatus("authStatus",error.message||"Couldn't open the shared Luvora chat.");document.getElementById("loginPage").classList.remove("hidden");}
 }
+
+async function checkPendingStatus(){
+  setStatus("pendingStatus","Checking with the Luvora group...");
+  const {data:membership,error}=await db.from("luvora_members")
+    .select("room_id,display_name,role")
+    .eq("room_id",LUVORA_ROOM_ID)
+    .eq("user_id",currentUserId)
+    .maybeSingle();
+  if(error){
+    setStatus("pendingStatus",error.message);
+    return;
+  }
+  if(membership){
+    currentUser=membership.display_name;
+    currentRole=membership.role;
+    currentRoomId=membership.room_id;
+    await openGroup();
+  }else{
+    setStatus("pendingStatus","Your request is still waiting. Ask Penelope to approve it, then check again.");
+  }
+}
+
 async function openGroup(){
- currentRoomName="Luvora Chat";document.getElementById("homeWelcome").textContent="Welcome back, "+currentUser+".";
- document.querySelector(".chat-heading strong").textContent=currentRoomName;document.querySelector(".chat-heading span").textContent="Your shared conversation";
- document.getElementById("loginPage").classList.add("hidden");document.getElementById("appPage").classList.remove("hidden");document.getElementById("signOutButton").style.display="inline-block";
- await loadMessages();startRealtime();
+  document.getElementById("homeWelcome").textContent="Welcome back, "+currentUser+".";
+  document.querySelector(".chat-heading strong").textContent="Luvora Chat";
+  document.querySelector(".chat-heading span").textContent="Jenna · Hope · Penelope";
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("pendingPage").classList.add("hidden");
+  document.getElementById("appPage").classList.remove("hidden");
+  document.getElementById("signOutButton").style.display="inline-block";
+  document.getElementById("approvalPanel").classList.toggle("hidden",currentRole!=="owner");
+  await loadMessages();
+  startRealtime();
+  if(currentRole==="owner")await loadJoinRequests();
 }
+
+async function loadJoinRequests(){
+  if(currentRole!=="owner")return;
+  const target=document.getElementById("approvalList");
+  target.textContent="Loading requests...";
+  const {data,error}=await db.from("luvora_join_requests")
+    .select("id,user_id,display_name,created_at")
+    .eq("room_id",LUVORA_ROOM_ID)
+    .order("created_at",{ascending:true});
+  if(error){
+    target.textContent="Couldn't load requests: "+error.message;
+    return;
+  }
+  target.replaceChildren();
+  if(!data||!data.length){
+    target.textContent="No requests waiting.";
+    return;
+  }
+  data.forEach(request=>{
+    const row=document.createElement("div");
+    row.className="actions";
+    row.style.alignItems="center";
+    row.style.justifyContent="space-between";
+    const label=document.createElement("span");
+    label.textContent=request.display_name+" is requesting access";
+    const button=document.createElement("button");
+    button.className="btn primary";
+    button.textContent="Approve";
+    button.addEventListener("click",()=>approveJoinRequest(request));
+    row.append(label,button);
+    target.appendChild(row);
+  });
+}
+
+async function approveJoinRequest(request){
+  const {error:addError}=await db.from("luvora_members").insert({
+    room_id:LUVORA_ROOM_ID,
+    user_id:request.user_id,
+    display_name:request.display_name,
+    role:"member"
+  });
+  if(addError){
+    setStatus("chatStatus","Couldn't approve this device: "+addError.message);
+    return;
+  }
+  const {error:deleteError}=await db.from("luvora_join_requests").delete().eq("id",request.id);
+  if(deleteError){
+    setStatus("chatStatus","Member approved, but the request could not be cleared: "+deleteError.message);
+  }
+  await loadJoinRequests();
+}
+
 async function signOut(){
- if(chatChannel){await db.removeChannel(chatChannel);chatChannel=null;}await db.auth.signOut();
- currentUser="";currentUserId="";currentRoomId=LUVORA_ROOM_ID;currentRole="member";messages=[];
- document.getElementById("appPage").classList.add("hidden");document.getElementById("loginPage").classList.remove("hidden");document.getElementById("signOutButton").style.display="none";document.getElementById("headerUser").textContent="YOUR SECRET LANGUAGE ✦";
+  if(chatChannel){
+    await db.removeChannel(chatChannel);
+    chatChannel=null;
+  }
+  await db.auth.signOut({scope:"local"});
+  currentUser="";
+  currentUserId="";
+  currentRoomId=LUVORA_ROOM_ID;
+  currentRole="member";
+  messages=[];
+  showLogin("You have signed out. Choose your name to enter again. A new device session may need approval.");
 }
-db.auth.getSession().then(({data})=>{if(data.session)enterLuvora(data.session);});
+
+db.auth.getSession().then(({data,error})=>{
+  if(error){
+    showLogin("Please choose your name to sign in again.");
+    return;
+  }
+  if(data.session)enterLuvora(data.session);
+  else showLogin();
+});
 
 // NAVIGATION
 function showPage(page){
