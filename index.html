@@ -358,8 +358,8 @@ footer{text-align:center;padding:32px 10px 40px;color:#826e88;font-size:10px;let
 <!-- ACCOUNT ACCESS -->
 <section id="loginPage">
   <div class="hero"><div class="eyebrow">✦ THREE FRIENDS · ONE LANGUAGE ✦</div><h1>Welcome to Luvora.</h1><p>One shared conversation for your friends, with your own secret language.</p></div>
-  <div class="panel"><h2>Your Luvora login</h2><div class="sub">Use the same name and password every time, on any device.</div>
-    <label for="authName">YOUR NAME</label><input id="authName" autocomplete="username" maxlength="20" placeholder="Letters, numbers, or _">
+  <div class="panel"><h2>Your Luvora login</h2><div class="sub">Choose your name and enter your password. No email address or group selection needed.</div>
+    <label for="authName">YOUR NAME</label><select id="authName" autocomplete="username"><option value="">Choose your name</option><option value="Jenna">Jenna</option><option value="Penelope">Penelope</option><option value="Hope">Hope</option></select>
     <label for="authPassword">PASSWORD</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters">
     <div class="actions"><button class="btn primary" onclick="authenticate('signup')">Create account</button><button class="btn" onclick="authenticate('signin')">Sign in</button></div>
     <p id="authStatus" class="sub" aria-live="polite"></p>
@@ -574,7 +574,7 @@ const SUPABASE_URL="https://kcybwrdtnlflevndmzfn.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_XhOq8P5tdMgjWDKZEvgsgg_hcALWg48";
 // One-time Luvora reset: clear this app's old local data and force every device
 // to sign in again. The reset marker prevents signing users out on every visit.
-const LUVORA_RESET_MARKER = "luvora-reset-20261209-v4";
+const LUVORA_RESET_MARKER = "luvora-reset-20261209-v5";
 const LEGACY_SUPABASE_AUTH_KEY = "sb-kcybwrdtnlflevndmzfn-auth-token";
 try {
   if (localStorage.getItem(LUVORA_RESET_MARKER) !== "done") {
@@ -594,25 +594,42 @@ try {
   }
 } catch (error) {}
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
-  auth:{storageKey:"luvora-auth-v4",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  auth:{storageKey:"luvora-auth-v5",persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
 });
 const LUVORA_ROOM_ID="11111111-1111-4111-8111-111111111111";
 const LUVORA_LOGIN_DOMAIN="luvora.app";
 let currentUser="",currentUserId="",currentRoomId=LUVORA_ROOM_ID,currentRole="member",currentRoomName="Luvora Chat",messages=[],chatChannel=null;
 function setStatus(id,message){const node=document.getElementById(id);if(node)node.textContent=message||"";}
-function usernameEmail(name){return name.toLowerCase()+"@"+LUVORA_LOGIN_DOMAIN;}
 async function authenticate(mode){
- const name=document.getElementById("authName").value.trim(),password=document.getElementById("authPassword").value;
- if(!/^[a-zA-Z0-9_]{3,20}$/.test(name)){setStatus("authStatus","Your name must be 3–20 letters, numbers, or underscores.");return;}
- if(password.length<8){setStatus("authStatus","Please use a password with at least 8 characters.");return;}
- setStatus("authStatus",mode==="signup"?"Creating your Luvora account...":"Signing in...");
+ const name=document.getElementById("authName").value;
+ const password=document.getElementById("authPassword").value;
+ if(!["Jenna","Penelope","Hope"].includes(name)){
+  setStatus("authStatus","Please choose Jenna, Penelope, or Hope.");
+  return;
+ }
+ if(password.length<8||password.length>128){
+  setStatus("authStatus","Your password must be 8–128 characters.");
+  return;
+ }
+ setStatus("authStatus",mode==="signup"?"Setting up your account...":"Signing in...");
  try{
-  const email=usernameEmail(name);
-  const result=mode==="signup"?await db.auth.signUp({email,password,options:{data:{display_name:name,luvora_username:name.toLowerCase()}}}):await db.auth.signInWithPassword({email,password});
-  if(result.error)throw result.error;
-  if(!result.data.session){setStatus("authStatus","Your account was created. Please tap Sign in to continue.");return;}
-  await enterLuvora(result.data.session);
- }catch(error){setStatus("authStatus",error.message||"We couldn't sign you in. Please try again.");}
+  const response=await fetch(SUPABASE_URL+"/functions/v1/luvora-auth",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":SUPABASE_PUBLISHABLE_KEY},
+   body:JSON.stringify({action:mode,name,password})
+  });
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||"Sign-in failed. Please try again.");
+  const {data,error}=await db.auth.setSession({
+   access_token:result.session.access_token,
+   refresh_token:result.session.refresh_token
+  });
+  if(error)throw error;
+  if(!data.session)throw new Error("Your session could not be started. Please try again.");
+  await enterLuvora(data.session);
+ }catch(error){
+  setStatus("authStatus",error.message||"We couldn't sign you in. Please try again.");
+ }
 }
 async function enterLuvora(session){
  const user=session.user;currentUserId=user.id;currentUser=user.user_metadata?.display_name||user.user_metadata?.luvora_username||"Friend";
